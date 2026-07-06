@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Big Picture — Income Calculator</title>
+<style>
+:root{
+  --paper:#FAF8F4; --ink:#1C1A17; --pencil:#6B665E; --faint:#DCD7CD;
+  --base:#2a78d6; --newc:#1baf7a; --chalk:#B4372F; --card:#FFFFFF;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+body{background:var(--paper); color:var(--ink); font-family:Helvetica,Arial,sans-serif; font-size:16px; line-height:1.5; padding-bottom:48px;}
+.wrap{max-width:460px; margin:0 auto; padding:20px 16px;}
+.display{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-weight:700; letter-spacing:.01em;}
+header{padding:8px 0 18px; border-bottom:2px solid var(--ink);}
+header .eyebrow{font-size:12px; text-transform:uppercase; letter-spacing:.14em; color:var(--pencil);}
+header h1{font-size:30px; line-height:1.1; margin-top:2px;}
+.num{font-variant-numeric:tabular-nums;}
+
+.results{position:sticky; top:0; z-index:5; background:var(--paper); padding:14px 0 10px; border-bottom:1px solid var(--faint);}
+.res-row{display:flex; gap:10px;}
+.res{flex:1; background:var(--card); border:1px solid var(--faint); border-radius:10px; padding:10px 12px;}
+.res .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--pencil);}
+.res .val{font-size:24px; font-weight:600; margin-top:2px;}
+.res .sub{font-size:12px; color:var(--pencil); margin-top:1px;}
+.pos{color:#1E7A52;} .neg{color:var(--chalk);}
+
+.bar-wrap{margin:14px 0 4px;}
+.bar-label{display:flex; justify-content:space-between; font-size:12px; color:var(--pencil); margin-bottom:5px;}
+.bar{position:relative; height:34px; background:#EFEBE3; border-radius:6px; overflow:visible;}
+.seg{position:absolute; top:0; height:100%;}
+.seg.b{background:var(--base); border-radius:6px 0 0 6px;}
+.seg.n{background:var(--newc);}
+.chalkline{position:absolute; top:-6px; bottom:-6px; width:0; border-left:2px dashed var(--chalk);}
+.chalkline span{position:absolute; top:-16px; left:-4px; transform:translateX(-50%); font-size:10px; color:var(--chalk); white-space:nowrap; text-transform:uppercase; letter-spacing:.08em;}
+.legend{display:flex; gap:16px; font-size:12px; color:var(--pencil); margin-top:8px;}
+.legend span{display:flex; align-items:center; gap:5px;}
+.sw{width:10px; height:10px; border-radius:2px; display:inline-block;}
+
+section.controls{padding-top:18px;}
+.ctl{background:var(--card); border:1px solid var(--faint); border-radius:10px; padding:12px 14px; margin-bottom:10px;}
+.ctl .top{display:flex; justify-content:space-between; align-items:baseline;}
+.ctl label{font-size:14px; font-weight:600;}
+.ctl .hint{font-size:12px; color:var(--pencil); margin-top:2px;}
+.ctl .readout{font-size:18px; font-weight:600;}
+.stepper{display:flex; align-items:center; gap:0; margin-top:8px;}
+.stepper button{width:46px; height:44px; font-size:22px; border:1px solid var(--faint); background:var(--paper); color:var(--ink); cursor:pointer;}
+.stepper button:first-child{border-radius:8px 0 0 8px;}
+.stepper button:last-child{border-radius:0 8px 8px 0;}
+.stepper .sv{flex:1; text-align:center; font-size:18px; font-weight:600; height:44px; line-height:44px; border-top:1px solid var(--faint); border-bottom:1px solid var(--faint); background:#fff;}
+input[type=range]{width:100%; margin-top:12px; accent-color:var(--ink); height:32px;}
+input[type=number]{width:110px; height:44px; font-size:17px; text-align:right; padding:0 10px; border:1px solid var(--faint); border-radius:8px; background:#fff; color:var(--ink);}
+.rates{display:flex; gap:10px;}
+.rates .ctl{flex:1;}
+.compare{margin-top:14px; font-size:13px; color:var(--pencil); border-top:1px dashed var(--faint); padding-top:12px;}
+.compare b{color:var(--ink);}
+footer{margin-top:20px; font-size:12px; color:var(--pencil); line-height:1.6;}
+.warn{font-size:12px; color:var(--chalk); margin-top:6px; display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow display">Same trade · smarter grid</div>
+  <h1 class="display">The Big Picture</h1>
+</header>
+
+<div class="results">
+  <div class="res-row">
+    <div class="res"><div class="lbl">Per month</div><div class="val num" id="rMonth">$0</div><div class="sub num" id="rHours">0 hrs</div></div>
+    <div class="res"><div class="lbl">Year end</div><div class="val num" id="rYear">$0</div><div class="sub num" id="rNet">after costs: $0</div></div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-label"><span>The month</span><span class="num" id="barMax"></span></div>
+    <div class="bar" id="bar">
+      <div class="seg b" id="segB"></div>
+      <div class="seg n" id="segN"></div>
+      <div class="chalkline" id="chalk"><span>costs</span></div>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--base)"></span>Base weeks</span>
+      <span><span class="sw" style="background:var(--newc)"></span>New-client weeks</span>
+      <span><span class="sw" style="border-left:2px dashed var(--chalk); width:0; height:12px; border-radius:0;"></span>Break-even</span>
+    </div>
+  </div>
+</div>
+
+<section class="controls">
+  <div class="rates">
+    <div class="ctl">
+      <label>Base rate</label>
+      <div class="stepper">
+        <button onclick="bump('baseRate',-5)">−</button><div class="sv num" id="v_baseRate">$35</div><button onclick="bump('baseRate',5)">+</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>New-client rate</label>
+      <div class="stepper">
+        <button onclick="bump('newRate',-5)">−</button><div class="sv num" id="v_newRate">$50</div><button onclick="bump('newRate',5)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <div class="top"><label>Hours in a work week</label><span class="readout num" id="v_hours">30</span></div>
+    <input type="range" min="15" max="45" step="5" value="30" id="hoursSlider">
+  </div>
+
+  <div class="ctl">
+    <label>Base weeks per month</label>
+    <div class="hint">Existing arrangement at the base rate</div>
+    <div class="stepper">
+      <button onclick="bump('baseWeeks',-1)">−</button><div class="sv num" id="v_baseWeeks">3</div><button onclick="bump('baseWeeks',1)">+</button>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <label>New-client weeks per month</label>
+    <div class="hint">Same work, new people, new rate</div>
+    <div class="stepper">
+      <button onclick="bump('newWeeks',-1)">−</button><div class="sv num" id="v_newWeeks">1</div><button onclick="bump('newWeeks',1)">+</button>
+    </div>
+    <div class="warn" id="weekWarn">A month holds about 4 working weeks — this pace means no weeks off.</div>
+  </div>
+
+  <div class="ctl">
+    <label>Working months per year</label>
+    <div class="hint">Breaks are part of the plan, not a failure of it</div>
+    <div class="stepper">
+      <button onclick="bump('months',-1)">−</button><div class="sv num" id="v_months">11</div><button onclick="bump('months',1)">+</button>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <div class="top"><label for="nut">My month costs</label><input type="number" id="nut" value="1750" step="50" min="0" inputmode="numeric"></div>
+    <div class="hint">Rent, truck, phone, food — the number that has to clear. Costs run 12 months even when work runs fewer; the year-end figure accounts for that.</div>
+  </div>
+
+  <div class="compare num" id="compare"></div>
+</section>
+
+<footer>All figures are gross (before taxes). Tax set-aside gets its own sheet.</footer>
+</div>
+
+<script>
+var S = { baseRate:35, newRate:50, hours:30, baseWeeks:3, newWeeks:1, months:11 };
+var LIMITS = { baseRate:[15,100], newRate:[15,150], baseWeeks:[0,4], newWeeks:[0,4], months:[8,12] };
+var mem = {};
+var store = {
+  get:function(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k]||null; } },
+  set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+};
+(function load(){
+  var saved = store.get('bigpicture');
+  if(saved){ try{ var p = JSON.parse(saved); for(var k in S){ if(typeof p[k]==='number') S[k]=p[k]; } if(typeof p.nut==='number'){ document.getElementById('nut').value = p.nut; } }catch(e){} }
+  document.getElementById('hoursSlider').value = S.hours;
+})();
+function save(){
+  var nut = parseFloat(document.getElementById('nut').value)||0;
+  var out = {}; for(var k in S) out[k]=S[k]; out.nut = nut;
+  store.set('bigpicture', JSON.stringify(out));
+}
+function fmt(n){ return '$' + Math.round(n).toLocaleString('en-US'); }
+function bump(key, d){
+  var v = S[key] + d;
+  var lim = LIMITS[key];
+  if(v < lim[0]) v = lim[0];
+  if(v > lim[1]) v = lim[1];
+  S[key] = v;
+  render();
+}
+document.getElementById('hoursSlider').addEventListener('input', function(e){ S.hours = parseInt(e.target.value,10); render(); });
+document.getElementById('nut').addEventListener('input', render);
+
+function render(){
+  document.getElementById('v_baseRate').textContent = '$' + S.baseRate;
+  document.getElementById('v_newRate').textContent = '$' + S.newRate;
+  document.getElementById('v_hours').textContent = S.hours;
+  document.getElementById('v_baseWeeks').textContent = S.baseWeeks;
+  document.getElementById('v_newWeeks').textContent = S.newWeeks;
+  document.getElementById('v_months').textContent = S.months;
+
+  var totalWeeks = S.baseWeeks + S.newWeeks;
+  document.getElementById('weekWarn').style.display = totalWeeks > 4 ? 'block' : 'none';
+
+  var baseMo = S.baseWeeks * S.hours * S.baseRate;
+  var newMo  = S.newWeeks  * S.hours * S.newRate;
+  var month  = baseMo + newMo;
+  var hoursMo = totalWeeks * S.hours;
+  var annual = month * S.months;
+  var nut = parseFloat(document.getElementById('nut').value)||0;
+  var yearNet = annual - nut*12;
+
+  document.getElementById('rMonth').textContent = fmt(month);
+  document.getElementById('rHours').textContent = hoursMo + ' hrs · ' + totalWeeks + ' wks';
+  document.getElementById('rYear').textContent = fmt(annual);
+  var netEl = document.getElementById('rNet');
+  netEl.textContent = 'after costs: ' + (yearNet>=0?'+':'−') + fmt(Math.abs(yearNet)).slice(0);
+  netEl.className = 'sub num ' + (yearNet>=0?'pos':'neg');
+
+  var scale = Math.max(month, nut) * 1.12 || 1;
+  var bw = (baseMo/scale)*100, nw = (newMo/scale)*100;
+  document.getElementById('segB').style.width = bw + '%';
+  var segN = document.getElementById('segN');
+  segN.style.left = bw + '%';
+  segN.style.width = nw + '%';
+  segN.style.borderRadius = baseMo === 0 ? '6px 0 0 6px' : '0';
+  document.getElementById('chalk').style.left = Math.min((nut/scale)*100, 99) + '%';
+  document.getElementById('barMax').textContent = fmt(month) + ' gross';
+
+  var curMo = 80*35, curYr = curMo*11;
+  var diff = annual - curYr;
+  document.getElementById('compare').innerHTML =
+    'Current pace for reference: <b>' + fmt(curMo) + '/mo · ' + fmt(curYr) + '/yr</b> (80 hrs at $35).' +
+    (diff>0 ? ' This plan clears it by <b>' + fmt(diff) + '</b> a year.' : '');
+  save();
+}
+render();
+</script>
+</body>
+</html>
